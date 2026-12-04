@@ -3,6 +3,7 @@ package common
 /* Heavily borrowed from builder/quemu/step_type_boot_command.go */
 
 import (
+	"bytes"
 	"context"
 	"crypto/tls"
 	"fmt"
@@ -21,6 +22,21 @@ import (
 )
 
 const KeyLeftShift uint32 = 0xFFE1
+
+// readResponseHead reads an HTTP response up to the blank line that ends its
+// headers, and no further: on the console connection, the VNC server's
+// greeting follows, and vnc.Client must be the one to read it.
+func readResponseHead(r io.Reader) ([]byte, error) {
+	var head []byte
+	b := make([]byte, 1)
+	for !bytes.HasSuffix(head, []byte("\r\n\r\n")) {
+		if _, err := io.ReadFull(r, b); err != nil {
+			return head, err
+		}
+		head = append(head, b[0])
+	}
+	return head, nil
+}
 
 type bootCommandTemplateData struct {
 	Name     string
@@ -121,16 +137,15 @@ func (step *StepTypeBootCommand) Run(ctx context.Context, state multistep.StateB
 		return multistep.ActionHalt
 	}
 
-	buffer := make([]byte, 10000)
-	_, err = tlsConn.Read(buffer)
-	if err != nil && err != io.EOF {
+	response, err := readResponseHead(tlsConn)
+	if err != nil {
 		err := fmt.Errorf("failed to read vnc session response: %v", err)
 		state.Put("error", err)
 		ui.Error(err.Error())
 		return multistep.ActionHalt
 	}
 
-	ui.Message(fmt.Sprintf("Received response: %s", string(buffer)))
+	ui.Message(fmt.Sprintf("Received response: %s", string(response)))
 
 	vncClient, err := vnc.Client(tlsConn, &vnc.ClientConfig{Exclusive: !config.PackerDebug})
 
