@@ -117,6 +117,7 @@ type FlatConfig struct {
 	SourcePath                *string           `mapstructure:"source_path" cty:"source_path" hcl:"source_path"`
 	Firmware                  *string           `mapstructure:"firmware" cty:"firmware" hcl:"firmware"`
 	SkipSetTemplate           *bool             `mapstructure:"skip_set_template" cty:"skip_set_template" hcl:"skip_set_template"`
+	KeepCDDrive               *bool             `mapstructure:"keep_cd_drive" cty:"keep_cd_drive" hcl:"keep_cd_drive"`
 }
 
 // FlatMapstructure returns a new FlatConfig.
@@ -238,6 +239,7 @@ func (*FlatConfig) HCL2Spec() map[string]hcldec.Spec {
 		"source_path":                  &hcldec.AttrSpec{Name: "source_path", Type: cty.String, Required: false},
 		"firmware":                     &hcldec.AttrSpec{Name: "firmware", Type: cty.String, Required: false},
 		"skip_set_template":            &hcldec.AttrSpec{Name: "skip_set_template", Type: cty.Bool, Required: false},
+		"keep_cd_drive":                &hcldec.AttrSpec{Name: "keep_cd_drive", Type: cty.Bool, Required: false},
 	}
 	return s
 }

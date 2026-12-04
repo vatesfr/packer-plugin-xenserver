@@ -11,6 +11,8 @@ import (
 
 type StepDetachVdi struct {
 	VdiUuidKey string
+	// Eject the VDI from its CD drive and keep the drive, instead of removing it.
+	Eject bool
 }
 
 func (self *StepDetachVdi) Run(ctx context.Context, state multistep.StateBag) multistep.StepAction {
@@ -38,14 +40,22 @@ func (self *StepDetachVdi) Run(ctx context.Context, state multistep.StateBag) mu
 		return multistep.ActionHalt
 	}
 
-	err = DisconnectVdi(c, instance, vdi)
+	if self.Eject {
+		err = EjectVdi(c, instance, vdi)
+	} else {
+		err = DisconnectVdi(c, instance, vdi)
+	}
 	if err != nil {
 		ui.Error(fmt.Sprintf("Unable to detach VDI '%s': %s", vdiUuid, err.Error()))
 		//return multistep.ActionHalt
 		return multistep.ActionContinue
 	}
 
-	log.Printf("Detached VDI '%s'", vdiUuid)
+	if self.Eject {
+		log.Printf("Ejected VDI '%s'", vdiUuid)
+	} else {
+		log.Printf("Detached VDI '%s'", vdiUuid)
+	}
 
 	return multistep.ActionContinue
 }

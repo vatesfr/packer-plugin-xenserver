@@ -336,9 +336,11 @@ func (self *Builder) Run(ctx context.Context, ui packer.Ui, hook packer.Hook) (p
 	steps = append(steps,
 		&xscommon.StepDetachVdi{
 			VdiUuidKey: "iso_vdi_uuid",
+			Eject:      self.config.KeepCDDrive,
 		},
 		&xscommon.StepDetachVdi{
 			VdiUuidKey: "isoname_vdi_uuid",
+			Eject:      self.config.KeepCDDrive,
 		},
 		&xscommon.StepDetachVdi{
 			VdiUuidKey: "tools_vdi_uuid",
