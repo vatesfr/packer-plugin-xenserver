@@ -31,6 +31,7 @@ type Config struct {
 
 	Firmware        string `mapstructure:"firmware"`
 	SkipSetTemplate bool   `mapstructure:"skip_set_template"`
+	KeepCDDrive     bool   `mapstructure:"keep_cd_drive"`
 
 	ctx interpolate.Context
 }

@@ -173,6 +173,10 @@ If you want to add multiple disk, you can do it like this:
   Usually "guest-tools.iso", or "xs-tools.iso". Not setting this variable causes no tools-related
   ISO to be attached.
 
+* `keep_cd_drive` (bool) - Keep the installation ISO's CD drive in the
+  resulting VM, empty: Packer ejects the ISO instead of removing the drive.
+  Defaults to `false`.
+
 * `keep_vm` (string) - Determine when to keep the VM and when to clean it up. This
   can be `always`, `never` or `on_success`. The default is `never`, and Packer
   always deletes the VM regardless of whether the process succeeded and an artifact
