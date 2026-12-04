@@ -137,8 +137,9 @@ If you want to add multiple disk, you can do it like this:
   characters (\*, ?, and []) are allowed. Directory names are also allowed,
   which will add all the files found in the directory to the floppy.
 
-* `format` (string) - Either "xva", "xva_compressed", "vdi_raw" or "none", this specifies the
-  output format of the exported virtual machine. This defaults to "xva". Set to
+* `format` (string) - Either "xva", "xva_compressed", "xva_zstd", "vdi_raw" or "none", this specifies the
+  output format of the exported virtual machine. This defaults to "xva".
+  "xva_compressed" compresses the XVA with gzip, "xva_zstd" with zstd. Set to
   "vdi_raw" to export just the raw disk image. Set to "none" to export nothing;
   this is only useful with "keep_vm" set to "always" or "on_success".
 

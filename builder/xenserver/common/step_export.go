@@ -145,9 +145,13 @@ func (StepExport) Run(ctx context.Context, state multistep.StateBag) multistep.S
 		ui.Say("Skipping export")
 		return multistep.ActionContinue
 
-	case "xva_compressed":
+	case "xva_compressed", "xva_zstd":
 		compress_option_xe = "compress=true"
 		compress_option_url = "use_compression=true&"
+		if config.Format == "xva_zstd" {
+			compress_option_xe = "compress=zstd"
+			compress_option_url = "use_compression=zstd&"
+		}
 		fallthrough
 	case "xva":
 		// export the VM

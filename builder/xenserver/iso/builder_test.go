@@ -114,14 +114,16 @@ func TestBuilderPrepare_Format(t *testing.T) {
 	}
 
 	// Good
-	config["format"] = "vdi_raw"
-	b = Builder{}
-	_, warns, err = b.Prepare(config)
-	if len(warns) > 0 {
-		t.Fatalf("bad: %#v", warns)
-	}
-	if err != nil {
-		t.Fatalf("should not have error: %s", err)
+	for _, format := range []string{"xva", "xva_compressed", "xva_zstd", "vdi_raw", "vdi_vhd", "none"} {
+		config["format"] = format
+		b = Builder{}
+		_, warns, err = b.Prepare(config)
+		if len(warns) > 0 {
+			t.Fatalf("%s: bad: %#v", format, warns)
+		}
+		if err != nil {
+			t.Fatalf("%s: should not have error: %s", format, err)
+		}
 	}
 }
 
