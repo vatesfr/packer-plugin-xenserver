@@ -1,10 +1,13 @@
 package common
 
 import (
+	"cmp"
 	"encoding/xml"
 	"errors"
 	"fmt"
 	"log"
+	"slices"
+	"strings"
 
 	xmlrpc "github.com/amfranz/go-xmlrpc-client"
 	xenapi "github.com/terra-farm/go-xen-api-client"
@@ -441,30 +444,35 @@ func (self *VM) GetVBDs() (vbds []VBD, err error) {
 	return vbds, nil
 }
 
-func GetDisks(c *Connection, vmRef xenapi.VMRef) (vdis []xenapi.VDIRef, err error) {
-	// Return just data disks (non-isos)
-	vdis = make([]xenapi.VDIRef, 0)
+// GetDisks returns the VM's data disks (non-ISO), in userdevice order.
+func GetDisks(c *Connection, vmRef xenapi.VMRef) ([]xenapi.VDIRef, error) {
 	vbds, err := c.client.VM.GetVBDs(c.session, vmRef)
 	if err != nil {
 		return nil, err
 	}
 
+	var recs []xenapi.VBDRecord
 	for _, vbd := range vbds {
 		rec, err := c.client.VBD.GetRecord(c.session, vbd)
 		if err != nil {
 			return nil, err
 		}
-		if rec.Type == "Disk" {
-
-			vdi, err := c.client.VBD.GetVDI(c.session, vbd)
-			if err != nil {
-				return nil, err
-			}
-			vdis = append(vdis, vdi)
-
+		if rec.Type == xenapi.VbdTypeDisk {
+			recs = append(recs, rec)
 		}
 	}
+	slices.SortStableFunc(recs, compareUserdevice)
+
+	vdis := make([]xenapi.VDIRef, 0, len(recs))
+	for _, rec := range recs {
+		vdis = append(vdis, rec.VDI)
+	}
 	return vdis, nil
+}
+
+// compareUserdevice orders VBDs by userdevice, a decimal string: "9" sorts before "10".
+func compareUserdevice(a, b xenapi.VBDRecord) int {
+	return cmp.Or(cmp.Compare(len(a.Userdevice), len(b.Userdevice)), strings.Compare(a.Userdevice, b.Userdevice))
 }
 
 func (self *VM) GetGuestMetricsRef() (ref string, err error) {
