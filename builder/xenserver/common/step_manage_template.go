@@ -96,9 +96,30 @@ func (self *StepCleanUpTemplate) Run(ctx context.Context, state multistep.StateB
 		if self.Force {
 			ui.Message(fmt.Sprintf("Deleting %d templates since -force was specified!", len(templates)))
 			for _, template := range templates {
+				// VM.destroy keeps the disks: collect them first so they don't end up orphaned.
+				disks, err := GetDisks(c, template)
+				if err != nil {
+					ui.Error(fmt.Sprintf("Failed to get disks of template '%s': %v", template, err))
+					return multistep.ActionHalt
+				}
 				if err := c.client.VM.Destroy(c.session, template); err != nil {
 					ui.Error(fmt.Sprintf("Failed to destroy template '%s': %v", template, err))
 					return multistep.ActionHalt
+				}
+				for _, vdi := range disks {
+					// Keep a disk another VM still has a VBD on (fast clones have their own VDIs).
+					vbds, err := c.client.VDI.GetVBDs(c.session, vdi)
+					if err != nil {
+						ui.Error(fmt.Sprintf("Failed to get VBDs of disk '%s' of template '%s', keeping it: %v", vdi, template, err))
+						continue
+					}
+					if len(vbds) > 0 {
+						ui.Message(fmt.Sprintf("Keeping disk '%s' of template '%s': still attached to another VM", vdi, template))
+						continue
+					}
+					if err := c.client.VDI.Destroy(c.session, vdi); err != nil {
+						ui.Error(fmt.Sprintf("Failed to destroy disk '%s' of template '%s': %v", vdi, template, err))
+					}
 				}
 			}
 		} else {
