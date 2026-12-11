@@ -57,6 +57,25 @@ func (self *StepCreateInstance) Run(ctx context.Context, state multistep.StateBa
 		return multistep.ActionHalt
 	}
 
+	// The clone's disks are copies made for this build: track them so Cleanup
+	// destroys them with the VM instead of leaving them orphaned on the SR.
+	clonedDisks, err := GetDisks(c, instance)
+	if err != nil {
+		ui.Error(fmt.Sprintf("Error getting cloned VM disks: %s", err.Error()))
+		return multistep.ActionHalt
+	}
+	for i, vdi := range clonedDisks {
+		self.vdis = append(self.vdis, &clonedDisks[i])
+		// No disk is created when the OS is pre-installed: apply disk_name / disks[].name to the cloned ones.
+		if self.AssumePreInstalledOS && i < len(config.Disks) && config.Disks[i].Name != "" {
+			err = c.GetClient().VDI.SetNameLabel(c.GetSessionRef(), vdi, config.Disks[i].Name)
+			if err != nil {
+				ui.Error(fmt.Sprintf("Error renaming cloned disk %d to '%s': %s", i, config.Disks[i].Name, err.Error()))
+				return multistep.ActionHalt
+			}
+		}
+	}
+
 	err = c.GetClient().VM.SetVCPUsMax(c.GetSessionRef(), instance, int(config.VCPUsMax))
 	if err != nil {
 		ui.Error(fmt.Sprintf("Error setting VM VCPUs Max=%d: %s", config.VCPUsMax, err.Error()))
@@ -123,8 +142,6 @@ func (self *StepCreateInstance) Run(ctx context.Context, state multistep.StateBa
 		}
 
 		// Create VDIs for each disk configuration
-		self.vdis = make([]*xsclient.VDIRef, 0)
-		
 		for diskIdx, disk := range config.Disks {
 			sr, err := config.GetSR(c)
 			if err != nil {
