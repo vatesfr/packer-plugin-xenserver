@@ -28,20 +28,37 @@ func (self *StepCreateInstance) Run(ctx context.Context, state multistep.StateBa
 
 	ui.Say("Step: Create Instance")
 
-	// Get the template to clone from
+	// Get the template to clone from. Only templates count, so a VM with the same
+	// name (e.g. the build producing that template) doesn't make the lookup ambiguous.
 
 	vms, err := c.GetClient().VM.GetByNameLabel(c.GetSessionRef(), config.CloneTemplate)
+	if err != nil {
+		ui.Error(fmt.Sprintf("Error getting VMs by name-label '%s': %s", config.CloneTemplate, err.Error()))
+		return multistep.ActionHalt
+	}
+
+	var templates []xsclient.VMRef
+	for _, vm := range vms {
+		isTemplate, err := c.GetClient().VM.GetIsATemplate(c.GetSessionRef(), vm)
+		if err != nil {
+			ui.Error(fmt.Sprintf("Error checking if VM '%s' is a template: %s", vm, err.Error()))
+			return multistep.ActionHalt
+		}
+		if isTemplate {
+			templates = append(templates, vm)
+		}
+	}
 
 	switch {
-	case len(vms) == 0:
+	case len(templates) == 0:
 		ui.Error(fmt.Sprintf("Couldn't find a template with the name-label '%s'. Aborting.", config.CloneTemplate))
 		return multistep.ActionHalt
-	case len(vms) > 1:
+	case len(templates) > 1:
 		ui.Error(fmt.Sprintf("Found more than one template with the name '%s'. The name must be unique. Aborting.", config.CloneTemplate))
 		return multistep.ActionHalt
 	}
 
-	template := vms[0]
+	template := templates[0]
 
 	// Clone that VM template
 	instance, err := c.GetClient().VM.Clone(c.GetSessionRef(), template, config.VMName)
