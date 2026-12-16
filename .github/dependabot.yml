@@ -7,3 +7,9 @@ updates:
       interval: "daily"
     cooldown:
       default-days: 15
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 15
