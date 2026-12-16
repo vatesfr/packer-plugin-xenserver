@@ -147,6 +147,9 @@ func (b *Builder) Run(ctx context.Context, ui packer.Ui, hook packer.Hook) (pack
 			VdiName:    b.config.ToolsIsoName,
 			VdiUuidKey: "tools_vdi_uuid",
 		},
+		&xscommon.StepGetVmTemplate{
+			SkipStep: self.config.SkipSetTemplate,
+		},
 		&xscommon.StepCreateInstance{
 			AssumePreInstalledOS: true,
 		},
@@ -188,7 +191,17 @@ func (b *Builder) Run(ctx context.Context, ui packer.Ui, hook packer.Hook) (pack
 		},
 		new(commonsteps.StepProvision),
 		new(xscommon.StepShutdown),
-		new(xscommon.StepSetVmToTemplate),
+	}
+
+	if !self.config.SkipSetTemplate {
+		steps = append(steps,
+			&xscommon.StepCleanUpTemplate{
+				Force: self.config.PackerForce,
+			},
+			new(xscommon.StepSetVmToTemplate))
+	}
+
+	steps = append(steps,
 		&xscommon.StepDetachVdi{
 			VdiUuidKey: "tools_vdi_uuid",
 		},
@@ -198,8 +211,7 @@ func (b *Builder) Run(ctx context.Context, ui packer.Ui, hook packer.Hook) (pack
 		&xscommon.StepDetachVdi{
 			VdiUuidKey: "floppy_vdi_uuid",
 		},
-		new(xscommon.StepExport),
-	}
+		new(xscommon.StepExport))
 
 	b.runner = &multistep.BasicRunner{Steps: steps}
 	b.runner.Run(ctx, state)
