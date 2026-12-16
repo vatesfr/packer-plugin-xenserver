@@ -10,7 +10,7 @@ import (
 
 type StepGetVNCPort struct{}
 
-func (self *StepGetVNCPort) Run(state multistep.StateBag) multistep.StepAction {
+func (s *StepGetVNCPort) Run(state multistep.StateBag) multistep.StepAction {
 	ui := state.Get("ui").(packer.Ui)
 
 	ui.Say("Step: forward the instances VNC port over SSH")
@@ -37,7 +37,7 @@ func (self *StepGetVNCPort) Run(state multistep.StateBag) multistep.StepAction {
 	return multistep.ActionContinue
 }
 
-func (self *StepGetVNCPort) Cleanup(state multistep.StateBag) {
+func (s *StepGetVNCPort) Cleanup(state multistep.StateBag) {
 }
 
 func InstanceVNCPort(state multistep.StateBag) (uint, error) {

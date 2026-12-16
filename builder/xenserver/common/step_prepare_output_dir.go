@@ -17,15 +17,18 @@ type StepPrepareOutputDir struct {
 	Path  string
 }
 
-func (self *StepPrepareOutputDir) Run(ctx context.Context, state multistep.StateBag) multistep.StepAction {
+func (s *StepPrepareOutputDir) Run(ctx context.Context, state multistep.StateBag) multistep.StepAction {
 	ui := state.Get("ui").(packer.Ui)
 
-	if _, err := os.Stat(self.Path); err == nil && self.Force {
+	if _, err := os.Stat(s.Path); err == nil && s.Force {
 		ui.Say("Deleting previous output directory...")
-		os.RemoveAll(self.Path)
+		if err := os.RemoveAll(s.Path); err != nil {
+			state.Put("error", err)
+			return multistep.ActionHalt
+		}
 	}
 
-	if err := os.MkdirAll(self.Path, 0755); err != nil {
+	if err := os.MkdirAll(s.Path, 0755); err != nil {
 		state.Put("error", err)
 		return multistep.ActionHalt
 	}
@@ -33,7 +36,7 @@ func (self *StepPrepareOutputDir) Run(ctx context.Context, state multistep.State
 	return multistep.ActionContinue
 }
 
-func (self *StepPrepareOutputDir) Cleanup(state multistep.StateBag) {
+func (s *StepPrepareOutputDir) Cleanup(state multistep.StateBag) {
 	_, cancelled := state.GetOk(multistep.StateCancelled)
 	_, halted := state.GetOk(multistep.StateHalted)
 
@@ -42,7 +45,7 @@ func (self *StepPrepareOutputDir) Cleanup(state multistep.StateBag) {
 
 		ui.Say("Deleting output directory...")
 		for i := 0; i < 5; i++ {
-			err := os.RemoveAll(self.Path)
+			err := os.RemoveAll(s.Path)
 			if err == nil {
 				break
 			}

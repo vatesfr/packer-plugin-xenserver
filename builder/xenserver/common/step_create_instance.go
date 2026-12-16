@@ -7,7 +7,6 @@ import (
 
 	"github.com/hashicorp/packer-plugin-sdk/multistep"
 	"github.com/hashicorp/packer-plugin-sdk/packer"
-	xenapi "github.com/terra-farm/go-xen-api-client"
 	xsclient "github.com/terra-farm/go-xen-api-client"
 )
 
@@ -20,7 +19,7 @@ type StepCreateInstance struct {
 	vdis     []*xsclient.VDIRef // Multiple VDIs for multiple disks
 }
 
-func (self *StepCreateInstance) Run(ctx context.Context, state multistep.StateBag) multistep.StepAction {
+func (s *StepCreateInstance) Run(ctx context.Context, state multistep.StateBag) multistep.StepAction {
 
 	c := state.Get("client").(*Connection)
 	config := state.Get("config").(Config)
@@ -31,6 +30,10 @@ func (self *StepCreateInstance) Run(ctx context.Context, state multistep.StateBa
 	// Get the template to clone from
 
 	vms, err := c.GetClient().VM.GetByNameLabel(c.GetSessionRef(), config.CloneTemplate)
+	if err != nil {
+		ui.Error(fmt.Sprintf("Unable to look up the template '%s': %s", config.CloneTemplate, err.Error()))
+		return multistep.ActionHalt
+	}
 
 	switch {
 	case len(vms) == 0:
@@ -49,7 +52,7 @@ func (self *StepCreateInstance) Run(ctx context.Context, state multistep.StateBa
 		ui.Error(fmt.Sprintf("Error cloning VM: %s", err.Error()))
 		return multistep.ActionHalt
 	}
-	self.instance = &instance
+	s.instance = &instance
 
 	err = c.GetClient().VM.SetIsATemplate(c.GetSessionRef(), instance, false)
 	if err != nil {
@@ -115,7 +118,7 @@ func (self *StepCreateInstance) Run(ctx context.Context, state multistep.StateBa
 		}
 	}
 
-	if !self.AssumePreInstalledOS {
+	if !s.AssumePreInstalledOS {
 		err = c.GetClient().VM.RemoveFromOtherConfig(c.GetSessionRef(), instance, "disks")
 		if err != nil {
 			ui.Error(fmt.Sprintf("Error removing disks from VM other-config: %s", err.Error()))
@@ -123,8 +126,8 @@ func (self *StepCreateInstance) Run(ctx context.Context, state multistep.StateBa
 		}
 
 		// Create VDIs for each disk configuration
-		self.vdis = make([]*xsclient.VDIRef, 0)
-		
+		s.vdis = make([]*xsclient.VDIRef, 0)
+
 		for diskIdx, disk := range config.Disks {
 			sr, err := config.GetSR(c)
 			if err != nil {
@@ -134,7 +137,7 @@ func (self *StepCreateInstance) Run(ctx context.Context, state multistep.StateBa
 
 			ui.Say(fmt.Sprintf("Creating disk %d (%s) with size %d MB using SR: %s", diskIdx, disk.Name, disk.Size, sr))
 
-			vdi, err := c.GetClient().VDI.Create(c.GetSessionRef(), xenapi.VDIRecord{
+			vdi, err := c.GetClient().VDI.Create(c.GetSessionRef(), xsclient.VDIRecord{
 				NameLabel:   disk.Name,
 				VirtualSize: int(disk.Size * 1024 * 1024),
 				Type:        "user",
@@ -149,7 +152,7 @@ func (self *StepCreateInstance) Run(ctx context.Context, state multistep.StateBa
 				ui.Error(fmt.Sprintf("Unable to create disk %d VDI: %s", diskIdx, err.Error()))
 				return multistep.ActionHalt
 			}
-			self.vdis = append(self.vdis, &vdi)
+			s.vdis = append(s.vdis, &vdi)
 
 			err = ConnectVdi(c, instance, vdi, xsclient.VbdTypeDisk)
 			if err != nil {
@@ -248,7 +251,7 @@ func (self *StepCreateInstance) Run(ctx context.Context, state multistep.StateBa
 	return multistep.ActionContinue
 }
 
-func (self *StepCreateInstance) Cleanup(state multistep.StateBag) {
+func (s *StepCreateInstance) Cleanup(state multistep.StateBag) {
 	config := state.Get("config").(Config)
 	if config.ShouldKeepVM(state) {
 		return
@@ -257,18 +260,18 @@ func (self *StepCreateInstance) Cleanup(state multistep.StateBag) {
 	ui := state.Get("ui").(packer.Ui)
 	c := state.Get("client").(*Connection)
 
-	if self.instance != nil {
+	if s.instance != nil {
 		ui.Say("Destroying VM")
-		_ = c.GetClient().VM.HardShutdown(c.GetSessionRef(), *self.instance) // redundant, just in case
-		err := c.GetClient().VM.Destroy(c.GetSessionRef(), *self.instance)
+		_ = c.GetClient().VM.HardShutdown(c.GetSessionRef(), *s.instance) // redundant, just in case
+		err := c.GetClient().VM.Destroy(c.GetSessionRef(), *s.instance)
 		if err != nil {
 			ui.Error(err.Error())
 		}
 	}
 
 	// Destroy all created VDIs
-	if len(self.vdis) > 0 {
-		for i, vdi := range self.vdis {
+	if len(s.vdis) > 0 {
+		for i, vdi := range s.vdis {
 			if vdi != nil {
 				ui.Say(fmt.Sprintf("Destroying VDI %d", i))
 				err := c.GetClient().VDI.Destroy(c.GetSessionRef(), *vdi)

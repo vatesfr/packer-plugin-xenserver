@@ -17,7 +17,7 @@ import (
 func appendQuery(urlstring, k, v string) (string, error) {
 	u, err := url.Parse(urlstring)
 	if err != nil {
-		return "", fmt.Errorf("Unable to parse URL '%s': %s", urlstring, err.Error())
+		return "", fmt.Errorf("unable to parse URL '%s': %s", urlstring, err.Error())
 	}
 	m := u.Query()
 	m.Add(k, v)
@@ -31,10 +31,14 @@ func HTTPUpload(import_url string, fh *os.File, state multistep.StateBag) (resul
 
 	task, err := c.client.Task.Create(c.session, "packer-task", "Packer task")
 	if err != nil {
-		err = fmt.Errorf("Unable to create task: %s", err.Error())
+		err = fmt.Errorf("unable to create task: %s", err.Error())
 		return
 	}
-	defer c.client.Task.Destroy(c.session, task)
+	defer func() {
+		if err := c.client.Task.Destroy(c.session, task); err != nil {
+			log.Printf("Unable to destroy task %s: %s", task, err)
+		}
+	}()
 
 	import_task_url, err := appendQuery(import_url, "task_id", string(task))
 	if err != nil {
@@ -44,7 +48,7 @@ func HTTPUpload(import_url string, fh *os.File, state multistep.StateBag) (resul
 	// Get file length
 	fstat, err := fh.Stat()
 	if err != nil {
-		err = fmt.Errorf("Unable to stat '%s': %s", fh.Name(), err.Error())
+		err = fmt.Errorf("unable to stat '%s': %s", fh.Name(), err.Error())
 		return
 	}
 	fileLength := fstat.Size()
@@ -78,13 +82,13 @@ func HTTPUpload(import_url string, fh *os.File, state multistep.StateBag) (resul
 		Predicate: func() (bool, error) {
 			status, err := c.client.Task.GetStatus(c.session, task)
 			if err != nil {
-				return false, fmt.Errorf("Failed to get task status: %s", err.Error())
+				return false, fmt.Errorf("failed to get task status: %s", err.Error())
 			}
 			switch status {
 			case xsclient.TaskStatusTypePending:
 				progress, err := c.client.Task.GetProgress(c.session, task)
 				if err != nil {
-					return false, fmt.Errorf("Failed to get progress: %s", err.Error())
+					return false, fmt.Errorf("failed to get progress: %s", err.Error())
 				}
 				logIteration = logIteration + 1
 				if logIteration%5 == 0 {
@@ -102,14 +106,14 @@ func HTTPUpload(import_url string, fh *os.File, state multistep.StateBag) (resul
 			case xsclient.TaskStatusTypeCancelling, xsclient.TaskStatusTypeCancelled:
 				return false, fmt.Errorf("Task cancelled")
 			default:
-				return false, fmt.Errorf("Unknown task status %v", status)
+				return false, fmt.Errorf("unknown task status %v", status)
 			}
 		},
 		PredicateInterval: 1 * time.Second,
 		Timeout:           24 * time.Hour,
 	}.Wait(state)
 
-	resp.Body.Close()
+	_ = resp.Body.Close()
 
 	if err != nil {
 		err = fmt.Errorf("Error uploading: %s", err.Error())

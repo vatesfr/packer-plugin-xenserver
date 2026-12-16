@@ -10,7 +10,7 @@ import (
 
 type StepSetVmHostSshAddress struct{}
 
-func (self *StepSetVmHostSshAddress) Run(ctx context.Context, state multistep.StateBag) multistep.StepAction {
+func (s *StepSetVmHostSshAddress) Run(ctx context.Context, state multistep.StateBag) multistep.StepAction {
 
 	c := state.Get("client").(*Connection)
 	config := state.Get("config").(Config)
@@ -44,4 +44,4 @@ func (self *StepSetVmHostSshAddress) Run(ctx context.Context, state multistep.St
 	return multistep.ActionContinue
 }
 
-func (self *StepSetVmHostSshAddress) Cleanup(state multistep.StateBag) {}
+func (s *StepSetVmHostSshAddress) Cleanup(state multistep.StateBag) {}

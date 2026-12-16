@@ -28,7 +28,7 @@ func (StepSetVmToTemplate) Run(ctx context.Context, state multistep.StateBag) mu
 		return multistep.ActionHalt
 	}
 
-	ui.Message("Successfully set VM as a template")
+	ui.Say("Successfully set VM as a template")
 	return multistep.ActionContinue
 }
 

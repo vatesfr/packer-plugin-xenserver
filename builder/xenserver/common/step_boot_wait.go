@@ -10,14 +10,19 @@ import (
 
 type StepBootWait struct{}
 
-func (self *StepBootWait) Run(ctx context.Context, state multistep.StateBag) multistep.StepAction {
+func (s *StepBootWait) Run(ctx context.Context, state multistep.StateBag) multistep.StepAction {
 	c := state.Get("client").(*Connection)
 	config := state.Get("commonconfig").(CommonConfig)
 	ui := state.Get("ui").(packer.Ui)
 
 	instance, _ := c.client.VM.GetByUUID(c.session, state.Get("instance_uuid").(string))
 	ui.Say("Unpausing VM " + state.Get("instance_uuid").(string))
-	Unpause(c, instance)
+	if err := Unpause(c, instance); err != nil {
+		err = fmt.Errorf("unable to unpause VM: %s", err)
+		state.Put("error", err)
+		ui.Error(err.Error())
+		return multistep.ActionHalt
+	}
 
 	if int64(config.BootWait) > 0 {
 		ui.Say(fmt.Sprintf("Waiting %s for boot...", config.BootWait))
@@ -30,4 +35,4 @@ func (self *StepBootWait) Run(ctx context.Context, state multistep.StateBag) mul
 	return multistep.ActionContinue
 }
 
-func (self *StepBootWait) Cleanup(state multistep.StateBag) {}
+func (s *StepBootWait) Cleanup(state multistep.StateBag) {}

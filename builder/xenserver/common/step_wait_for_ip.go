@@ -15,7 +15,7 @@ type StepWaitForIP struct {
 	Timeout time.Duration
 }
 
-func (self *StepWaitForIP) Run(ctx context.Context, state multistep.StateBag) multistep.StepAction {
+func (s *StepWaitForIP) Run(ctx context.Context, state multistep.StateBag) multistep.StepAction {
 	ui := state.Get("ui").(packer.Ui)
 	c := state.Get("client").(*Connection)
 	config := state.Get("commonconfig").(CommonConfig)
@@ -33,16 +33,16 @@ func (self *StepWaitForIP) Run(ctx context.Context, state multistep.StateBag) mu
 		state.Put("instance_ssh_address", "")
 		var ip string
 
-		for true {
+		for {
 			time.Sleep(500 * time.Millisecond)
 
 			if config.IPGetter == "auto" || config.IPGetter == "http" {
 				// Snoop IP from HTTP fetch
 				select {
-				case new_ip := <-self.Chan:
+				case new_ip := <-s.Chan:
 					if ip != new_ip {
 						ip = new_ip
-						ui.Message(fmt.Sprintf("Got IP '%s' from HTTP request", ip))
+						ui.Say(fmt.Sprintf("Got IP '%s' from HTTP request", ip))
 						state.Put("instance_ssh_address", ip)
 					}
 					continue
@@ -65,7 +65,7 @@ func (self *StepWaitForIP) Run(ctx context.Context, state multistep.StateBag) mu
 					if new_ip, ok := networks["0/ip"]; ok {
 						if new_ip != "" && ip != new_ip {
 							ip = new_ip
-							ui.Message(fmt.Sprintf("Got IP '%s' from XenServer tools", ip))
+							ui.Say(fmt.Sprintf("Got IP '%s' from XenServer tools", ip))
 							state.Put("instance_ssh_address", ip)
 						}
 					}
@@ -80,7 +80,7 @@ func (self *StepWaitForIP) Run(ctx context.Context, state multistep.StateBag) mu
 	var ip string
 
 	err = InterruptibleWait{
-		Timeout:           self.Timeout,
+		Timeout:           s.Timeout,
 		PredicateInterval: 5 * time.Second,
 		Predicate: func() (result bool, err error) {
 

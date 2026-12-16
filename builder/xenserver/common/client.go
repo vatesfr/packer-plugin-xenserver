@@ -84,17 +84,15 @@ func (client *XenAPIClient) Login() (err error) {
 func (client *XenAPIClient) APICall(result *APIResult, method string, params ...interface{}) (err error) {
 	if client.Session == nil {
 		fmt.Println("Error: no session")
-		return fmt.Errorf("No session. Unable to make call")
+		return fmt.Errorf("no session, unable to make call")
 	}
 
 	//Make a params slice which will include the session
 	p := make([]interface{}, len(params)+1)
 	p[0] = client.Session
 
-	if params != nil {
-		for idx, element := range params {
-			p[idx+1] = element
-		}
+	for idx, element := range params {
+		p[idx+1] = element
 	}
 
 	res := xmlrpc.Struct{}
@@ -162,7 +160,7 @@ func (client *XenAPIClient) GetDefaultSR() (sr *SR, err error) {
 	}
 
 	if pool_rec["default_SR"] == "" {
-		return nil, errors.New("No default_SR specified for the pool.")
+		return nil, errors.New("no default_SR specified for the pool")
 	}
 
 	sr = new(SR)
@@ -281,11 +279,11 @@ func (client *XenAPIClient) GetPIFs() (pifs []*PIF, err error) {
 
 // Host associated functions
 
-func (self *Host) GetSoftwareVersion() (versions map[string]interface{}, err error) {
+func (h *Host) GetSoftwareVersion() (versions map[string]interface{}, err error) {
 	versions = make(map[string]interface{})
 
 	result := APIResult{}
-	err = self.Client.APICall(&result, "host.get_software_version", self.Ref)
+	err = h.Client.APICall(&result, "host.get_software_version", h.Ref)
 	if err != nil {
 		return nil, err
 	}
@@ -296,7 +294,7 @@ func (self *Host) GetSoftwareVersion() (versions map[string]interface{}, err err
 	return
 }
 
-func (self *Host) CallPlugin(plugin, function string, args map[string]string) (res string, err error) {
+func (h *Host) CallPlugin(plugin, function string, args map[string]string) (res string, err error) {
 
 	args_rec := make(xmlrpc.Struct)
 	for key, value := range args {
@@ -304,7 +302,7 @@ func (self *Host) CallPlugin(plugin, function string, args map[string]string) (r
 	}
 
 	result := APIResult{}
-	err = self.Client.APICall(&result, "host.call_plugin", self.Ref, plugin, function, args_rec)
+	err = h.Client.APICall(&result, "host.call_plugin", h.Ref, plugin, function, args_rec)
 	if err != nil {
 		return "", err
 	}
@@ -316,40 +314,40 @@ func (self *Host) CallPlugin(plugin, function string, args map[string]string) (r
 
 // VM associated functions
 
-func (self *VM) Clone(label string) (new_instance *VM, err error) {
+func (vm *VM) Clone(label string) (new_instance *VM, err error) {
 	new_instance = new(VM)
 
 	result := APIResult{}
-	err = self.Client.APICall(&result, "VM.clone", self.Ref, label)
+	err = vm.Client.APICall(&result, "VM.clone", vm.Ref, label)
 	if err != nil {
 		return nil, err
 	}
 	new_instance.Ref = result.Value.(string)
-	new_instance.Client = self.Client
+	new_instance.Client = vm.Client
 	return
 }
 
-func (self *VM) Destroy() (err error) {
+func (vm *VM) Destroy() (err error) {
 	result := APIResult{}
-	err = self.Client.APICall(&result, "VM.destroy", self.Ref)
+	err = vm.Client.APICall(&result, "VM.destroy", vm.Ref)
 	if err != nil {
 		return err
 	}
 	return
 }
 
-func (self *VM) Start(paused, force bool) (err error) {
+func (vm *VM) Start(paused, force bool) (err error) {
 	result := APIResult{}
-	err = self.Client.APICall(&result, "VM.start", self.Ref, paused, force)
+	err = vm.Client.APICall(&result, "VM.start", vm.Ref, paused, force)
 	if err != nil {
 		return err
 	}
 	return
 }
 
-func (self *VM) CleanShutdown() (err error) {
+func (vm *VM) CleanShutdown() (err error) {
 	result := APIResult{}
-	err = self.Client.APICall(&result, "VM.clean_shutdown", self.Ref)
+	err = vm.Client.APICall(&result, "VM.clean_shutdown", vm.Ref)
 	if err != nil {
 		return err
 	}
@@ -364,39 +362,39 @@ func Unpause(c *Connection, vmRef xenapi.VMRef) (err error) {
 	return
 }
 
-func (self *VM) SetHVMBoot(policy, bootOrder string) (err error) {
+func (vm *VM) SetHVMBoot(policy, bootOrder string) (err error) {
 	result := APIResult{}
-	err = self.Client.APICall(&result, "VM.set_HVM_boot_policy", self.Ref, policy)
+	err = vm.Client.APICall(&result, "VM.set_HVM_boot_policy", vm.Ref, policy)
 	if err != nil {
 		return err
 	}
 	result = APIResult{}
 	params := make(xmlrpc.Struct)
 	params["order"] = bootOrder
-	err = self.Client.APICall(&result, "VM.set_HVM_boot_params", self.Ref, params)
+	err = vm.Client.APICall(&result, "VM.set_HVM_boot_params", vm.Ref, params)
 	if err != nil {
 		return err
 	}
 	return
 }
 
-func (self *VM) SetPVBootloader(pv_bootloader, pv_args string) (err error) {
+func (vm *VM) SetPVBootloader(pv_bootloader, pv_args string) (err error) {
 	result := APIResult{}
-	err = self.Client.APICall(&result, "VM.set_PV_bootloader", self.Ref, pv_bootloader)
+	err = vm.Client.APICall(&result, "VM.set_PV_bootloader", vm.Ref, pv_bootloader)
 	if err != nil {
 		return err
 	}
 	result = APIResult{}
-	err = self.Client.APICall(&result, "VM.set_PV_bootloader_args", self.Ref, pv_args)
+	err = vm.Client.APICall(&result, "VM.set_PV_bootloader_args", vm.Ref, pv_args)
 	if err != nil {
 		return err
 	}
 	return
 }
 
-func (self *VM) GetDomainId() (domid string, err error) {
+func (vm *VM) GetDomainId() (domid string, err error) {
 	result := APIResult{}
-	err = self.Client.APICall(&result, "VM.get_domid", self.Ref)
+	err = vm.Client.APICall(&result, "VM.get_domid", vm.Ref)
 	if err != nil {
 		return "", err
 	}
@@ -404,9 +402,9 @@ func (self *VM) GetDomainId() (domid string, err error) {
 	return domid, nil
 }
 
-func (self *VM) GetPowerState() (state string, err error) {
+func (vm *VM) GetPowerState() (state string, err error) {
 	result := APIResult{}
-	err = self.Client.APICall(&result, "VM.get_power_state", self.Ref)
+	err = vm.Client.APICall(&result, "VM.get_power_state", vm.Ref)
 	if err != nil {
 		return "", err
 	}
@@ -414,9 +412,9 @@ func (self *VM) GetPowerState() (state string, err error) {
 	return state, nil
 }
 
-func (self *VM) GetUuid() (uuid string, err error) {
+func (vm *VM) GetUuid() (uuid string, err error) {
 	result := APIResult{}
-	err = self.Client.APICall(&result, "VM.get_uuid", self.Ref)
+	err = vm.Client.APICall(&result, "VM.get_uuid", vm.Ref)
 	if err != nil {
 		return "", err
 	}
@@ -424,17 +422,17 @@ func (self *VM) GetUuid() (uuid string, err error) {
 	return uuid, nil
 }
 
-func (self *VM) GetVBDs() (vbds []VBD, err error) {
+func (vm *VM) GetVBDs() (vbds []VBD, err error) {
 	vbds = make([]VBD, 0)
 	result := APIResult{}
-	err = self.Client.APICall(&result, "VM.get_VBDs", self.Ref)
+	err = vm.Client.APICall(&result, "VM.get_VBDs", vm.Ref)
 	if err != nil {
 		return vbds, err
 	}
 	for _, elem := range result.Value.([]interface{}) {
 		vbd := VBD{}
 		vbd.Ref = elem.(string)
-		vbd.Client = self.Client
+		vbd.Client = vm.Client
 		vbds = append(vbds, vbd)
 	}
 
@@ -467,9 +465,9 @@ func GetDisks(c *Connection, vmRef xenapi.VMRef) (vdis []xenapi.VDIRef, err erro
 	return vdis, nil
 }
 
-func (self *VM) GetGuestMetricsRef() (ref string, err error) {
+func (vm *VM) GetGuestMetricsRef() (ref string, err error) {
 	result := APIResult{}
-	err = self.Client.APICall(&result, "VM.get_guest_metrics", self.Ref)
+	err = vm.Client.APICall(&result, "VM.get_guest_metrics", vm.Ref)
 	if err != nil {
 		return "", nil
 	}
@@ -477,8 +475,8 @@ func (self *VM) GetGuestMetricsRef() (ref string, err error) {
 	return ref, err
 }
 
-func (self *VM) GetGuestMetrics() (metrics map[string]interface{}, err error) {
-	metrics_ref, err := self.GetGuestMetricsRef()
+func (vm *VM) GetGuestMetrics() (metrics map[string]interface{}, err error) {
+	metrics_ref, err := vm.GetGuestMetricsRef()
 	if err != nil {
 		return nil, err
 	}
@@ -487,18 +485,18 @@ func (self *VM) GetGuestMetrics() (metrics map[string]interface{}, err error) {
 	}
 
 	result := APIResult{}
-	err = self.Client.APICall(&result, "VM_guest_metrics.get_record", metrics_ref)
+	err = vm.Client.APICall(&result, "VM_guest_metrics.get_record", metrics_ref)
 	if err != nil {
 		return nil, err
 	}
 	return result.Value.(xmlrpc.Struct), nil
 }
 
-func (self *VM) SetStaticMemoryRange(min, max uint) (err error) {
+func (vm *VM) SetStaticMemoryRange(min, max uint) (err error) {
 	result := APIResult{}
 	strMin := fmt.Sprintf("%d", min)
 	strMax := fmt.Sprintf("%d", max)
-	err = self.Client.APICall(&result, "VM.set_memory_limits", self.Ref, strMin, strMax, strMin, strMax)
+	err = vm.Client.APICall(&result, "VM.set_memory_limits", vm.Ref, strMin, strMax, strMin, strMax)
 	if err != nil {
 		return err
 	}
@@ -569,13 +567,13 @@ func ConnectVdi(c *Connection, vmRef xenapi.VMRef, vdiRef xenapi.VDIRef, vbdType
 func vbdOfVdi(c *Connection, vmRef xenapi.VMRef, vdi xenapi.VDIRef) (xenapi.VBDRef, error) {
 	vbds, err := c.client.VM.GetVBDs(c.session, vmRef)
 	if err != nil {
-		return "", fmt.Errorf("Unable to get VM VBDs: %s", err.Error())
+		return "", fmt.Errorf("unable to get VM VBDs: %s", err.Error())
 	}
 
 	for _, vbd := range vbds {
 		rec, err := c.client.VBD.GetRecord(c.session, vbd)
 		if err != nil {
-			return "", fmt.Errorf("Could not get record for VBD '%s': %s", vbd, err.Error())
+			return "", fmt.Errorf("could not get record for VBD '%s': %s", vbd, err.Error())
 		}
 		if rec.VDI == vdi {
 			return vbd, nil
@@ -583,7 +581,7 @@ func vbdOfVdi(c *Connection, vmRef xenapi.VMRef, vdi xenapi.VDIRef) (xenapi.VBDR
 		log.Printf("Could not find VDI record in VBD '%s'", vbd)
 	}
 
-	return "", fmt.Errorf("Could not find VBD for VDI '%s'", vdi)
+	return "", fmt.Errorf("could not find VBD for VDI '%s'", vdi)
 }
 
 func DisconnectVdi(c *Connection, vmRef xenapi.VMRef, vdi xenapi.VDIRef) error {
@@ -595,7 +593,7 @@ func DisconnectVdi(c *Connection, vmRef xenapi.VMRef, vdi xenapi.VDIRef) error {
 	_ = c.client.VBD.Unplug(c.session, vbd)
 	err = c.client.VBD.Destroy(c.session, vbd)
 	if err != nil {
-		return fmt.Errorf("Could not destroy VBD '%s': %s", vbd, err.Error())
+		return fmt.Errorf("could not destroy VBD '%s': %s", vbd, err.Error())
 	}
 
 	return nil
@@ -610,20 +608,20 @@ func EjectVdi(c *Connection, vmRef xenapi.VMRef, vdi xenapi.VDIRef) error {
 
 	err = c.client.VBD.Eject(c.session, vbd)
 	if err != nil {
-		return fmt.Errorf("Could not eject VBD '%s': %s", vbd, err.Error())
+		return fmt.Errorf("could not eject VBD '%s': %s", vbd, err.Error())
 	}
 
 	return nil
 }
 
-func (self *VM) SetPlatform(params map[string]string) (err error) {
+func (vm *VM) SetPlatform(params map[string]string) (err error) {
 	result := APIResult{}
 	platform_rec := make(xmlrpc.Struct)
 	for key, value := range params {
 		platform_rec[key] = value
 	}
 
-	err = self.Client.APICall(&result, "VM.set_platform", self.Ref, platform_rec)
+	err = vm.Client.APICall(&result, "VM.set_platform", vm.Ref, platform_rec)
 
 	if err != nil {
 		return err
@@ -660,9 +658,9 @@ func AddVMTags(c *Connection, vmRef xenapi.VMRef, tags []string) error {
 
 //      Setters
 
-func (self *VM) SetIsATemplate(is_a_template bool) (err error) {
+func (vm *VM) SetIsATemplate(is_a_template bool) (err error) {
 	result := APIResult{}
-	err = self.Client.APICall(&result, "VM.set_is_a_template", self.Ref, is_a_template)
+	err = vm.Client.APICall(&result, "VM.set_is_a_template", vm.Ref, is_a_template)
 	if err != nil {
 		return err
 	}
@@ -671,12 +669,12 @@ func (self *VM) SetIsATemplate(is_a_template bool) (err error) {
 
 // SR associated functions
 
-func (self *SR) CreateVdi(name_label string, size int64) (vdi *VDI, err error) {
+func (sr *SR) CreateVdi(name_label string, size int64) (vdi *VDI, err error) {
 	vdi = new(VDI)
 
 	vdi_rec := make(xmlrpc.Struct)
 	vdi_rec["name_label"] = name_label
-	vdi_rec["SR"] = self.Ref
+	vdi_rec["SR"] = sr.Ref
 	vdi_rec["virtual_size"] = fmt.Sprintf("%d", size)
 	vdi_rec["type"] = "user"
 	vdi_rec["sharable"] = false
@@ -687,23 +685,23 @@ func (self *SR) CreateVdi(name_label string, size int64) (vdi *VDI, err error) {
 	vdi_rec["other_config"] = oc
 
 	result := APIResult{}
-	err = self.Client.APICall(&result, "VDI.create", vdi_rec)
+	err = sr.Client.APICall(&result, "VDI.create", vdi_rec)
 	if err != nil {
 		return nil, err
 	}
 
 	vdi.Ref = result.Value.(string)
-	vdi.Client = self.Client
+	vdi.Client = sr.Client
 
 	return
 }
 
 // Network associated functions
 
-func (self *Network) GetAssignedIPs() (ip_map map[string]string, err error) {
+func (n *Network) GetAssignedIPs() (ip_map map[string]string, err error) {
 	ip_map = make(map[string]string, 0)
 	result := APIResult{}
-	err = self.Client.APICall(&result, "network.get_assigned_ips", self.Ref)
+	err = n.Client.APICall(&result, "network.get_assigned_ips", n.Ref)
 	if err != nil {
 		return ip_map, err
 	}
@@ -715,10 +713,10 @@ func (self *Network) GetAssignedIPs() (ip_map map[string]string, err error) {
 
 // PIF associated functions
 
-func (self *PIF) GetRecord() (record map[string]interface{}, err error) {
+func (p *PIF) GetRecord() (record map[string]interface{}, err error) {
 	record = make(map[string]interface{})
 	result := APIResult{}
-	err = self.Client.APICall(&result, "PIF.get_record", self.Ref)
+	err = p.Client.APICall(&result, "PIF.get_record", p.Ref)
 	if err != nil {
 		return record, err
 	}
@@ -730,10 +728,10 @@ func (self *PIF) GetRecord() (record map[string]interface{}, err error) {
 
 // Pool associated functions
 
-func (self *Pool) GetRecord() (record map[string]interface{}, err error) {
+func (p *Pool) GetRecord() (record map[string]interface{}, err error) {
 	record = make(map[string]interface{})
 	result := APIResult{}
-	err = self.Client.APICall(&result, "pool.get_record", self.Ref)
+	err = p.Client.APICall(&result, "pool.get_record", p.Ref)
 	if err != nil {
 		return record, err
 	}
@@ -744,10 +742,10 @@ func (self *Pool) GetRecord() (record map[string]interface{}, err error) {
 }
 
 // VBD associated functions
-func (self *VBD) GetRecord() (record map[string]interface{}, err error) {
+func (vbd *VBD) GetRecord() (record map[string]interface{}, err error) {
 	record = make(map[string]interface{})
 	result := APIResult{}
-	err = self.Client.APICall(&result, "VBD.get_record", self.Ref)
+	err = vbd.Client.APICall(&result, "VBD.get_record", vbd.Ref)
 	if err != nil {
 		return record, err
 	}
@@ -757,40 +755,40 @@ func (self *VBD) GetRecord() (record map[string]interface{}, err error) {
 	return record, nil
 }
 
-func (self *VBD) GetVDI() (vdi *VDI, err error) {
-	vbd_rec, err := self.GetRecord()
+func (vbd *VBD) GetVDI() (vdi *VDI, err error) {
+	vbd_rec, err := vbd.GetRecord()
 	if err != nil {
 		return nil, err
 	}
 
 	vdi = new(VDI)
 	vdi.Ref = vbd_rec["VDI"].(string)
-	vdi.Client = self.Client
+	vdi.Client = vbd.Client
 
 	return vdi, nil
 }
 
-func (self *VBD) Eject() (err error) {
+func (vbd *VBD) Eject() (err error) {
 	result := APIResult{}
-	err = self.Client.APICall(&result, "VBD.eject", self.Ref)
+	err = vbd.Client.APICall(&result, "VBD.eject", vbd.Ref)
 	if err != nil {
 		return err
 	}
 	return nil
 }
 
-func (self *VBD) Unplug() (err error) {
+func (vbd *VBD) Unplug() (err error) {
 	result := APIResult{}
-	err = self.Client.APICall(&result, "VBD.unplug", self.Ref)
+	err = vbd.Client.APICall(&result, "VBD.unplug", vbd.Ref)
 	if err != nil {
 		return err
 	}
 	return nil
 }
 
-func (self *VBD) Destroy() (err error) {
+func (vbd *VBD) Destroy() (err error) {
 	result := APIResult{}
-	err = self.Client.APICall(&result, "VBD.destroy", self.Ref)
+	err = vbd.Client.APICall(&result, "VBD.destroy", vbd.Ref)
 	if err != nil {
 		return err
 	}
@@ -799,9 +797,9 @@ func (self *VBD) Destroy() (err error) {
 
 // VIF associated functions
 
-func (self *VIF) Destroy() (err error) {
+func (vif *VIF) Destroy() (err error) {
 	result := APIResult{}
-	err = self.Client.APICall(&result, "VIF.destroy", self.Ref)
+	err = vif.Client.APICall(&result, "VIF.destroy", vif.Ref)
 	if err != nil {
 		return err
 	}
@@ -810,9 +808,9 @@ func (self *VIF) Destroy() (err error) {
 
 // VDI associated functions
 
-func (self *VDI) GetUuid() (vdi_uuid string, err error) {
+func (vdi *VDI) GetUuid() (vdi_uuid string, err error) {
 	result := APIResult{}
-	err = self.Client.APICall(&result, "VDI.get_uuid", self.Ref)
+	err = vdi.Client.APICall(&result, "VDI.get_uuid", vdi.Ref)
 	if err != nil {
 		return "", err
 	}
@@ -820,26 +818,26 @@ func (self *VDI) GetUuid() (vdi_uuid string, err error) {
 	return vdi_uuid, nil
 }
 
-func (self *VDI) GetVBDs() (vbds []VBD, err error) {
+func (vdi *VDI) GetVBDs() (vbds []VBD, err error) {
 	vbds = make([]VBD, 0)
 	result := APIResult{}
-	err = self.Client.APICall(&result, "VDI.get_VBDs", self.Ref)
+	err = vdi.Client.APICall(&result, "VDI.get_VBDs", vdi.Ref)
 	if err != nil {
 		return vbds, err
 	}
 	for _, elem := range result.Value.([]interface{}) {
 		vbd := VBD{}
 		vbd.Ref = elem.(string)
-		vbd.Client = self.Client
+		vbd.Client = vdi.Client
 		vbds = append(vbds, vbd)
 	}
 
 	return vbds, nil
 }
 
-func (self *VDI) Destroy() (err error) {
+func (vdi *VDI) Destroy() (err error) {
 	result := APIResult{}
-	err = self.Client.APICall(&result, "VDI.destroy", self.Ref)
+	err = vdi.Client.APICall(&result, "VDI.destroy", vdi.Ref)
 	if err != nil {
 		return err
 	}
@@ -858,13 +856,13 @@ func Expose(c *Connection, vdiRef xenapi.VDIRef, format string) (url string, err
 	hosts, err := c.client.Host.GetAll(c.session)
 
 	if err != nil {
-		err = errors.New(fmt.Sprintf("Could not retrieve hosts in the pool: %s", err.Error()))
+		err = fmt.Errorf("could not retrieve hosts in the pool: %s", err.Error())
 		return "", err
 	}
 	host := hosts[0]
 
 	if err != nil {
-		err = errors.New(fmt.Sprintf("Failed to get VDI uuid for %s: %s", vdiRef, err.Error()))
+		err = fmt.Errorf("failed to get VDI uuid for %s: %s", vdiRef, err.Error())
 		return "", err
 	}
 
@@ -878,7 +876,7 @@ func Expose(c *Connection, vdiRef xenapi.VDIRef, format string) (url string, err
 	handle, err := c.client.Host.CallPlugin(c.session, host, "transfer", "expose", args)
 
 	if err != nil {
-		err = errors.New(fmt.Sprintf("Error whilst exposing VDI %s: %s", vdiRef, err.Error()))
+		err = fmt.Errorf("error whilst exposing VDI %s: %s", vdiRef, err.Error())
 		return "", err
 	}
 
@@ -887,15 +885,17 @@ func Expose(c *Connection, vdiRef xenapi.VDIRef, format string) (url string, err
 	record_xml, err := c.client.Host.CallPlugin(c.session, host, "transfer", "get_record", args)
 
 	if err != nil {
-		err = errors.New(fmt.Sprintf("Unable to retrieve transfer record for VDI %s: %s", vdiRef, err.Error()))
+		err = fmt.Errorf("unable to retrieve transfer record for VDI %s: %s", vdiRef, err.Error())
 		return "", err
 	}
 
 	var record TransferRecord
-	xml.Unmarshal([]byte(record_xml), &record)
+	if err := xml.Unmarshal([]byte(record_xml), &record); err != nil {
+		return "", fmt.Errorf("unable to parse transfer record for VDI %s: %s", vdiRef, err.Error())
+	}
 
 	if record.UrlFull == "" {
-		return "", errors.New(fmt.Sprintf("Error: did not parse XML properly: '%s'", record_xml))
+		return "", fmt.Errorf("did not parse XML properly: '%s'", record_xml)
 	}
 
 	// Handles either raw or VHD formats
@@ -922,7 +922,7 @@ func Unexpose(c *Connection, vdiRef xenapi.VDIRef) (err error) {
 	hosts, err := c.client.Host.GetAll(c.session)
 
 	if err != nil {
-		err = errors.New(fmt.Sprintf("Could not retrieve hosts in the pool: %s", err.Error()))
+		err = fmt.Errorf("could not retrieve hosts in the pool: %s", err.Error())
 		return err
 	}
 
@@ -937,7 +937,7 @@ func Unexpose(c *Connection, vdiRef xenapi.VDIRef) (err error) {
 		return err
 	}
 
-	log.Println(fmt.Sprintf("Unexpose result: %s", result))
+	log.Printf("Unexpose result: %s", result)
 
 	return nil
 }

@@ -12,10 +12,10 @@ type StepFindOrUploadVdi struct {
 	StepUploadVdi
 }
 
-func (self *StepFindOrUploadVdi) Run(ctx context.Context, state multistep.StateBag) multistep.StepAction {
+func (s *StepFindOrUploadVdi) Run(ctx context.Context, state multistep.StateBag) multistep.StepAction {
 	ui := state.Get("ui").(packer.Ui)
 	c := state.Get("client").(*Connection)
-	vdiName := self.VdiNameFunc()
+	vdiName := s.VdiNameFunc()
 
 	ui.Say(fmt.Sprintf("Attemping to find VDI '%s'", vdiName))
 
@@ -37,8 +37,8 @@ func (self *StepFindOrUploadVdi) Run(ctx context.Context, state multistep.StateB
 			ui.Error(fmt.Sprintf("Unable to get UUID of VDI '%s': %s", vdiName, err.Error()))
 			return multistep.ActionHalt
 		}
-		state.Put(self.VdiUuidKey, vdiUuid)
+		state.Put(s.VdiUuidKey, vdiUuid)
 		return multistep.ActionContinue
 	}
-	return self.uploadVdi(ctx, state)
+	return s.uploadVdi(ctx, state)
 }
