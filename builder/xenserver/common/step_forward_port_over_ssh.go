@@ -35,7 +35,7 @@ func (self *StepForwardPortOverSSH) Run(ctx context.Context, state multistep.Sta
 	ui.Say(fmt.Sprintf("Creating a local port forward over SSH on local port %d", sshHostPort))
 
 	hostAddress, _ := state.Get("ssh_address").(string)
-	hostSshPort, _ := state.Get("ssh_port").(int)
+	hostSshPort, _ := state.Get("ssh_port").(uint)
 	remotePort, _ := self.RemotePort(state)
 	remoteDest, _ := self.RemoteDest(state)
 	remoteDestFunc := RemoteDestFunc(func() (string, error) { return self.RemoteDest(state) })
