@@ -4,6 +4,7 @@ package common
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"net"
@@ -18,11 +19,13 @@ import (
 // template.
 //
 // Uses:
-//   config *config
-//   ui     packer.Ui
+//
+//	config *config
+//	ui     packer.Ui
 //
 // Produces:
-//   http_port int - The port the HTTP server started on.
+//
+//	http_port int - The port the HTTP server started on.
 type StepHTTPServer struct {
 	Chan chan<- string
 
@@ -78,7 +81,12 @@ func (s *StepHTTPServer) Run(ctx context.Context, state multistep.StateBag) mult
 			handler: fileServer,
 		},
 	}
-	go server.Serve(s.l)
+	go func() {
+		// Serve returns when Cleanup closes the listener.
+		if err := server.Serve(s.l); err != nil && !errors.Is(err, net.ErrClosed) {
+			log.Printf("HTTP server stopped: %s", err)
+		}
+	}()
 
 	// Save the address into the state so it can be accessed in the future
 	// the packer provision steps assert this type is an int
@@ -91,6 +99,8 @@ func (s *StepHTTPServer) Run(ctx context.Context, state multistep.StateBag) mult
 func (s *StepHTTPServer) Cleanup(multistep.StateBag) {
 	if s.l != nil {
 		// Close the listener so that the HTTP server stops
-		s.l.Close()
+		if err := s.l.Close(); err != nil {
+			log.Printf("Unable to close the HTTP server's listener: %s", err)
+		}
 	}
 }

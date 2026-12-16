@@ -12,12 +12,9 @@ import (
 	xscommon "github.com/xenserver/packer-builder-xenserver/builder/xenserver/common"
 )
 
-type stepImportInstance struct {
-	instance xsclient.VMRef
-	vdi      xsclient.VDIRef
-}
+type stepImportInstance struct{}
 
-func (self *stepImportInstance) Run(ctx context.Context, state multistep.StateBag) multistep.StepAction {
+func (s *stepImportInstance) Run(ctx context.Context, state multistep.StateBag) multistep.StepAction {
 
 	c := state.Get("client").(*xscommon.Connection)
 	config := state.Get("config").(xscommon.Config)
@@ -97,7 +94,7 @@ func (self *stepImportInstance) Run(ctx context.Context, state multistep.StateBa
 	return multistep.ActionContinue
 }
 
-func (self *stepImportInstance) Cleanup(state multistep.StateBag) {
+func (s *stepImportInstance) Cleanup(state multistep.StateBag) {
 	/*
 		config := state.Get("config").(config)
 		if config.ShouldKeepVM(state) {

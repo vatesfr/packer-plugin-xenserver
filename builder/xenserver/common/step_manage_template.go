@@ -22,8 +22,8 @@ type StepGetVmTemplate struct {
 	SkipStep bool
 }
 
-func (self *StepGetVmTemplate) Run(ctx context.Context, state multistep.StateBag) multistep.StepAction {
-	if self.SkipStep {
+func (s *StepGetVmTemplate) Run(ctx context.Context, state multistep.StateBag) multistep.StepAction {
+	if s.SkipStep {
 		return multistep.ActionContinue
 	}
 
@@ -57,16 +57,16 @@ func (self *StepGetVmTemplate) Run(ctx context.Context, state multistep.StateBag
 	}
 
 	if len(templates) == 0 {
-		ui.Message("Didn't find any existing templates. Proceeding with build.")
+		ui.Say("Didn't find any existing templates. Proceeding with build.")
 		return multistep.ActionContinue
 	} else {
-		ui.Message(fmt.Sprintf("Found %d existing templates with current build name: '%s'", len(templates), config.VMName))
+		ui.Say(fmt.Sprintf("Found %d existing templates with current build name: '%s'", len(templates), config.VMName))
 		state.Put("existing_templates", templates)
 	}
 	return multistep.ActionContinue
 }
 
-func (self *StepGetVmTemplate) Cleanup(state multistep.StateBag) {}
+func (s *StepGetVmTemplate) Cleanup(state multistep.StateBag) {}
 
 // Removes old templates with the same name as the current build.
 //
@@ -82,7 +82,7 @@ type StepCleanUpTemplate struct {
 	Force bool
 }
 
-func (self *StepCleanUpTemplate) Run(ctx context.Context, state multistep.StateBag) multistep.StepAction {
+func (s *StepCleanUpTemplate) Run(ctx context.Context, state multistep.StateBag) multistep.StepAction {
 	ui := state.Get("ui").(packer.Ui)
 	c := state.Get("client").(*Connection)
 
@@ -93,8 +93,8 @@ func (self *StepCleanUpTemplate) Run(ctx context.Context, state multistep.StateB
 	if existing_templates != nil {
 		templates := existing_templates.([]xsclient.VMRef)
 
-		if self.Force {
-			ui.Message(fmt.Sprintf("Deleting %d templates since -force was specified!", len(templates)))
+		if s.Force {
+			ui.Say(fmt.Sprintf("Deleting %d templates since -force was specified!", len(templates)))
 			for _, template := range templates {
 				if err := c.client.VM.Destroy(c.session, template); err != nil {
 					ui.Error(fmt.Sprintf("Failed to destroy template '%s': %v", template, err))
@@ -102,14 +102,14 @@ func (self *StepCleanUpTemplate) Run(ctx context.Context, state multistep.StateB
 				}
 			}
 		} else {
-			ui.Message(fmt.Sprintf("Ignoring %d templates since -force was NOT specified!", len(templates)))
+			ui.Say(fmt.Sprintf("Ignoring %d templates since -force was NOT specified!", len(templates)))
 			return multistep.ActionContinue
 		}
 	} else {
-		ui.Message("No existing templates to clean up.")
+		ui.Say("No existing templates to clean up.")
 		return multistep.ActionContinue
 	}
 	return multistep.ActionContinue
 }
 
-func (self *StepCleanUpTemplate) Cleanup(state multistep.StateBag) {}
+func (s *StepCleanUpTemplate) Cleanup(state multistep.StateBag) {}

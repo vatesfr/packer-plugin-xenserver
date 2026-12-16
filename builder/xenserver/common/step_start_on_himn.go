@@ -20,7 +20,7 @@ type StepStartOnHIMN struct{}
  *
  */
 
-func (self *StepStartOnHIMN) Run(state multistep.StateBag) multistep.StepAction {
+func (s *StepStartOnHIMN) Run(state multistep.StateBag) multistep.StepAction {
 
 	ui := state.Get("ui").(packer.Ui)
 	c := state.Get("client").(*Connection)
@@ -53,16 +53,19 @@ func (self *StepStartOnHIMN) Run(state multistep.StateBag) multistep.StepAction 
 	}
 
 	// Start the VM
-	c.client.VM.Start(c.session, instance, false, false)
+	if err := c.client.VM.Start(c.session, instance, false, false); err != nil {
+		ui.Error(fmt.Sprintf("Unable to start VM: %s", err.Error()))
+		return multistep.ActionHalt
+	}
 
-	var himn_iface_ip string = ""
+	var himn_iface_ip = ""
 
 	// Obtain the allocated IP
 	err = InterruptibleWait{
 		Predicate: func() (found bool, err error) {
 			ips, err := c.client.Network.GetAssignedIps(c.session, himn)
 			if err != nil {
-				return false, fmt.Errorf("Can't get assigned IPs: %s", err.Error())
+				return false, fmt.Errorf("can't get assigned IPs: %s", err.Error())
 			}
 			log.Printf("IPs: %s", ips)
 			log.Printf("Ref: %s", instance)
@@ -95,7 +98,7 @@ func (self *StepStartOnHIMN) Run(state multistep.StateBag) multistep.StepAction 
 
 	err = InterruptibleWait{
 		Predicate: func() (success bool, err error) {
-			ui.Message(fmt.Sprintf("Attempting to ping interface: %s", ping_cmd))
+			ui.Say(fmt.Sprintf("Attempting to ping interface: %s", ping_cmd))
 			_, err = ExecuteHostSSHCmd(state, ping_cmd)
 
 			switch err.(type) {
@@ -119,12 +122,12 @@ func (self *StepStartOnHIMN) Run(state multistep.StateBag) multistep.StepAction 
 		return multistep.ActionHalt
 	}
 
-	ui.Message("Ping success! Continuing...")
+	ui.Say("Ping success! Continuing...")
 	return multistep.ActionContinue
 
 }
 
-func (self *StepStartOnHIMN) Cleanup(state multistep.StateBag) {}
+func (s *StepStartOnHIMN) Cleanup(state multistep.StateBag) {}
 
 func HimnSSHIP(state multistep.StateBag) (string, error) {
 	ip := state.Get("himn_ssh_address").(string)

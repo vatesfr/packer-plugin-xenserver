@@ -15,15 +15,15 @@ type StepDetachVdi struct {
 	Eject bool
 }
 
-func (self *StepDetachVdi) Run(ctx context.Context, state multistep.StateBag) multistep.StepAction {
+func (s *StepDetachVdi) Run(ctx context.Context, state multistep.StateBag) multistep.StepAction {
 	ui := state.Get("ui").(packer.Ui)
 	c := state.Get("client").(*Connection)
 
 	var vdiUuid string
-	if vdiUuidRaw, ok := state.GetOk(self.VdiUuidKey); ok {
+	if vdiUuidRaw, ok := state.GetOk(s.VdiUuidKey); ok {
 		vdiUuid = vdiUuidRaw.(string)
 	} else {
-		log.Printf("Skipping detach of '%s'", self.VdiUuidKey)
+		log.Printf("Skipping detach of '%s'", s.VdiUuidKey)
 		return multistep.ActionContinue
 	}
 
@@ -40,7 +40,7 @@ func (self *StepDetachVdi) Run(ctx context.Context, state multistep.StateBag) mu
 		return multistep.ActionHalt
 	}
 
-	if self.Eject {
+	if s.Eject {
 		err = EjectVdi(c, instance, vdi)
 	} else {
 		err = DisconnectVdi(c, instance, vdi)
@@ -51,7 +51,7 @@ func (self *StepDetachVdi) Run(ctx context.Context, state multistep.StateBag) mu
 		return multistep.ActionContinue
 	}
 
-	if self.Eject {
+	if s.Eject {
 		log.Printf("Ejected VDI '%s'", vdiUuid)
 	} else {
 		log.Printf("Detached VDI '%s'", vdiUuid)
@@ -60,4 +60,4 @@ func (self *StepDetachVdi) Run(ctx context.Context, state multistep.StateBag) mu
 	return multistep.ActionContinue
 }
 
-func (self *StepDetachVdi) Cleanup(state multistep.StateBag) {}
+func (s *StepDetachVdi) Cleanup(state multistep.StateBag) {}

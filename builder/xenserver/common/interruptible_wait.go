@@ -1,8 +1,9 @@
 package common
 
 import (
-	"github.com/hashicorp/packer-plugin-sdk/multistep"
 	"time"
+
+	"github.com/hashicorp/packer-plugin-sdk/multistep"
 )
 
 type InterruptibleWait struct {
@@ -30,12 +31,11 @@ type PredicateResult struct {
 	err      error
 }
 
-/* Wait waits for up to Timeout duration, checking an optional Predicate every PredicateInterval duration.
-   The first run of Predicate is immediately after Wait is called.
-   If the command is interrupted by the user, then an InterruptedError is returned.
-   If Predicate is not nil, a timeout leads to TimeoutError being returned, and a successful Predicate run leads to nil being returned.
-   If Predicate is nil, a timeout is not an error, and nil is returned.
-*/
+// Wait waits for up to Timeout duration, checking an optional Predicate every PredicateInterval duration.
+// The first run of Predicate is immediately after Wait is called.
+// If the command is interrupted by the user, then an InterruptedError is returned.
+// If Predicate is not nil, a timeout leads to TimeoutError being returned, and a successful Predicate run leads to nil being returned.
+// If Predicate is nil, a timeout is not an error, and nil is returned.
 func (wait InterruptibleWait) Wait(state multistep.StateBag) error {
 	predicateResult := make(chan PredicateResult, 1)
 	stopWaiting := make(chan struct{})

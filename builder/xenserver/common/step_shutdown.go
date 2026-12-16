@@ -29,7 +29,7 @@ func (StepShutdown) Run(ctx context.Context, state multistep.StateBag) multistep
 	// Shutdown the VM
 	success := func() bool {
 		if config.ShutdownCommand != "" {
-			ui.Message("Executing shutdown command...")
+			ui.Say("Executing shutdown command...")
 
 			_, err := ExecuteGuestSSHCmd(state, config.ShutdownCommand)
 			if err != nil {
@@ -37,7 +37,7 @@ func (StepShutdown) Run(ctx context.Context, state multistep.StateBag) multistep
 				return false
 			}
 
-			ui.Message("Waiting for VM to enter Halted state...")
+			ui.Say("Waiting for VM to enter Halted state...")
 
 			err = InterruptibleWait{
 				Predicate: func() (bool, error) {
@@ -54,7 +54,7 @@ func (StepShutdown) Run(ctx context.Context, state multistep.StateBag) multistep
 			}
 
 		} else {
-			ui.Message("Attempting to cleanly shutdown the VM...")
+			ui.Say("Attempting to cleanly shutdown the VM...")
 
 			err = c.client.VM.CleanShutdown(c.session, instance)
 			if err != nil {
@@ -75,7 +75,7 @@ func (StepShutdown) Run(ctx context.Context, state multistep.StateBag) multistep
 		}
 	}
 
-	ui.Message("Successfully shut down VM")
+	ui.Say("Successfully shut down VM")
 	return multistep.ActionContinue
 }
 

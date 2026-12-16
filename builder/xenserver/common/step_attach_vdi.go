@@ -17,21 +17,21 @@ type StepAttachVdi struct {
 	vdi xsclient.VDIRef
 }
 
-func (self *StepAttachVdi) Run(ctx context.Context, state multistep.StateBag) multistep.StepAction {
+func (s *StepAttachVdi) Run(ctx context.Context, state multistep.StateBag) multistep.StepAction {
 	ui := state.Get("ui").(packer.Ui)
 	c := state.Get("client").(*Connection)
 
-	log.Printf("Running attach vdi for key %s\n", self.VdiUuidKey)
+	log.Printf("Running attach vdi for key %s\n", s.VdiUuidKey)
 	var vdiUuid string
-	if vdiUuidRaw, ok := state.GetOk(self.VdiUuidKey); ok {
+	if vdiUuidRaw, ok := state.GetOk(s.VdiUuidKey); ok {
 		vdiUuid = vdiUuidRaw.(string)
 	} else {
-		log.Printf("Skipping attach of '%s'", self.VdiUuidKey)
+		log.Printf("Skipping attach of '%s'", s.VdiUuidKey)
 		return multistep.ActionContinue
 	}
 
 	var err error
-	self.vdi, err = c.client.VDI.GetByUUID(c.session, vdiUuid)
+	s.vdi, err = c.client.VDI.GetByUUID(c.session, vdiUuid)
 	if err != nil {
 		ui.Error(fmt.Sprintf("Unable to get VDI from UUID '%s': %s", vdiUuid, err.Error()))
 		return multistep.ActionHalt
@@ -44,7 +44,7 @@ func (self *StepAttachVdi) Run(ctx context.Context, state multistep.StateBag) mu
 		return multistep.ActionHalt
 	}
 
-	err = ConnectVdi(c, instance, self.vdi, self.VdiType)
+	err = ConnectVdi(c, instance, s.vdi, s.VdiType)
 	if err != nil {
 		ui.Error(fmt.Sprintf("Error attaching VDI '%s': '%s'", vdiUuid, err.Error()))
 		return multistep.ActionHalt
@@ -55,14 +55,14 @@ func (self *StepAttachVdi) Run(ctx context.Context, state multistep.StateBag) mu
 	return multistep.ActionContinue
 }
 
-func (self *StepAttachVdi) Cleanup(state multistep.StateBag) {
+func (s *StepAttachVdi) Cleanup(state multistep.StateBag) {
 	config := state.Get("commonconfig").(CommonConfig)
 	c := state.Get("client").(*Connection)
 	if config.ShouldKeepVM(state) {
 		return
 	}
 
-	if self.vdi == "" {
+	if s.vdi == "" {
 		return
 	}
 
@@ -73,9 +73,9 @@ func (self *StepAttachVdi) Cleanup(state multistep.StateBag) {
 		return
 	}
 
-	vdiUuid := state.Get(self.VdiUuidKey).(string)
+	vdiUuid := state.Get(s.VdiUuidKey).(string)
 
-	err = DisconnectVdi(c, vmRef, self.vdi)
+	err = DisconnectVdi(c, vmRef, s.vdi)
 	if err != nil {
 		log.Printf("Unable to disconnect VDI '%s': %s", vdiUuid, err.Error())
 		return

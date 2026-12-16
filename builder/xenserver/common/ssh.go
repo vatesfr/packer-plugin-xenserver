@@ -5,7 +5,6 @@ import (
 	"encoding/pem"
 	"fmt"
 	"io"
-	"io/ioutil"
 	"log"
 	"net"
 	"os"
@@ -77,7 +76,7 @@ func doExecuteSSHCmd(cmd, target string, config *gossh.ClientConfig) (stdout str
 		return "", err
 	}
 
-	defer session.Close()
+	defer func() { _ = session.Close() }()
 
 	var b bytes.Buffer
 	session.Stdout = &b
@@ -117,14 +116,14 @@ func ExecuteGuestSSHCmd(state multistep.StateBag, cmd string) (stdout string, er
 }
 
 func forward(local_conn net.Conn, config *gossh.ClientConfig, server string, server_ssh_port uint, remote_dest string, remote_port uint) error {
-	defer local_conn.Close()
+	defer func() { _ = local_conn.Close() }()
 
 	ssh_client_conn, err := gossh.Dial("tcp", fmt.Sprintf("%s:%d", server, server_ssh_port), config)
 	if err != nil {
 		log.Printf("local ssh.Dial error: %s", err)
 		return err
 	}
-	defer ssh_client_conn.Close()
+	defer func() { _ = ssh_client_conn.Close() }()
 
 	remote_loc := fmt.Sprintf("%s:%d", remote_dest, remote_port)
 	ssh_conn, err := ssh_client_conn.Dial("tcp", remote_loc)
@@ -132,7 +131,7 @@ func forward(local_conn net.Conn, config *gossh.ClientConfig, server string, ser
 		log.Printf("ssh.Dial error: %s", err)
 		return err
 	}
-	defer ssh_conn.Close()
+	defer func() { _ = ssh_conn.Close() }()
 
 	txDone := make(chan struct{})
 	rxDone := make(chan struct{})
@@ -182,22 +181,16 @@ func ssh_port_forward(local_listener net.Listener, remote_port int, host string,
 			return err
 		}
 
-		// Forward to a remote port
-		go forward(local_connection, config, host, host_ssh_port, remote_dest, uint(remote_port))
+		// Forward to a remote port. forward logs its own errors.
+		go func() {
+			_ = forward(local_connection, config, host, host_ssh_port, remote_dest, uint(remote_port))
+		}()
 	}
-
-	return nil
 }
 
 // FileSigner returns an gossh.Signer for a key file.
 func FileSigner(path string) (gossh.Signer, error) {
-	f, err := os.Open(path)
-	if err != nil {
-		return nil, err
-	}
-	defer f.Close()
-
-	keyBytes, err := ioutil.ReadAll(f)
+	keyBytes, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
 	}
@@ -207,12 +200,11 @@ func FileSigner(path string) (gossh.Signer, error) {
 	block, _ := pem.Decode(keyBytes)
 	if block == nil {
 		return nil, fmt.Errorf(
-			"Failed to read key '%s': no key found", path)
+			"failed to read key '%s': no key found", path)
 	}
 	if block.Headers["Proc-Type"] == "4,ENCRYPTED" {
 		return nil, fmt.Errorf(
-			"Failed to read key '%s': password protected keys are\n"+
-				"not supported. Please decrypt the key prior to use.", path)
+			"failed to read key '%s': password protected keys are not supported, decrypt the key prior to use", path)
 	}
 
 	signer, err := gossh.ParsePrivateKey(keyBytes)

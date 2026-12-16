@@ -5,8 +5,9 @@ BINARY=packer-plugin-${NAME}
 COUNT?=1
 TEST?=$(shell go list ./...)
 HASHICORP_PACKER_PLUGIN_SDK_VERSION?=$(shell go list -m github.com/hashicorp/packer-plugin-sdk | cut -d " " -f2)
+GOLANGCI_LINT_VERSION?=v2.16.0
 
-.PHONY: dev
+.PHONY: dev lint install-golangci-lint
 
 build:
 	@go build -o ${BINARY}
@@ -16,6 +17,12 @@ dev: build
 	
 test:
 	@go test -race -count $(COUNT) $(TEST) -timeout=3m
+
+install-golangci-lint:
+	@go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@${GOLANGCI_LINT_VERSION}
+
+lint: install-golangci-lint
+	@golangci-lint run ./...
 
 install-packer-sdc: ## Install packer sofware development command
 	@go install github.com/hashicorp/packer-plugin-sdk/cmd/packer-sdc@${HASHICORP_PACKER_PLUGIN_SDK_VERSION}

@@ -12,7 +12,7 @@ type StepStartVmPaused struct {
 	VmCleanup
 }
 
-func (self *StepStartVmPaused) Run(ctx context.Context, state multistep.StateBag) multistep.StepAction {
+func (s *StepStartVmPaused) Run(ctx context.Context, state multistep.StateBag) multistep.StepAction {
 
 	c := state.Get("client").(*Connection)
 	ui := state.Get("ui").(packer.Ui)

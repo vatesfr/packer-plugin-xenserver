@@ -133,7 +133,6 @@ func (c *CommonConfig) Prepare(ctx *interpolate.Context, pc *common.PackerConfig
 		c.Comm.SSHPort = 22
 	}
 
-
 	if c.OutputDir == "" {
 		c.OutputDir = fmt.Sprintf("output-%s", pc.PackerBuildName)
 	}
@@ -157,15 +156,15 @@ func (c *CommonConfig) Prepare(ctx *interpolate.Context, pc *common.PackerConfig
 	// Validation
 
 	if c.Username == "" {
-		errs = append(errs, errors.New("remote_username must be specified."))
+		errs = append(errs, errors.New("remote_username must be specified"))
 	}
 
 	if c.Password == "" {
-		errs = append(errs, errors.New("remote_password must be specified."))
+		errs = append(errs, errors.New("remote_password must be specified"))
 	}
 
 	if c.HostIp == "" {
-		errs = append(errs, errors.New("remote_host must be specified."))
+		errs = append(errs, errors.New("remote_host must be specified"))
 	}
 
 	if c.HostPortMin > c.HostPortMax {
@@ -178,12 +177,12 @@ func (c *CommonConfig) Prepare(ctx *interpolate.Context, pc *common.PackerConfig
 
 	c.BootWait, err = time.ParseDuration(c.RawBootWait)
 	if err != nil {
-		errs = append(errs, fmt.Errorf("Failed to parse boot_wait: %s", err))
+		errs = append(errs, fmt.Errorf("failed to parse boot_wait: %s", err))
 	}
 
 	c.DhcpWait, err = time.ParseDuration(c.RawDhcpWait)
 	if err != nil {
-		errs = append(errs, fmt.Errorf("Failed to parse dhcp_wait: %s", err))
+		errs = append(errs, fmt.Errorf("failed to parse dhcp_wait: %s", err))
 	}
 
 	if c.SSHKeyPath != "" {
@@ -202,7 +201,7 @@ func (c *CommonConfig) Prepare(ctx *interpolate.Context, pc *common.PackerConfig
 	*/
 
 	if c.Comm.SSHUsername == "" {
-		errs = append(errs, errors.New("An ssh_username must be specified."))
+		errs = append(errs, errors.New("an ssh_username must be specified"))
 	}
 
 	switch c.Format {
@@ -237,7 +236,7 @@ func (c CommonConfig) ShouldKeepVM(state multistep.StateBag) bool {
 		// only keep instance if build was successful
 		_, cancelled := state.GetOk(multistep.StateCancelled)
 		_, halted := state.GetOk(multistep.StateHalted)
-		return !(cancelled || halted)
+		return !cancelled && !halted
 	default:
 		panic(fmt.Sprintf("Unknown keep_vm value '%s'", c.KeepVM))
 	}
@@ -258,9 +257,9 @@ func (config CommonConfig) GetSR(c *Connection) (xenapi.SRRef, error) {
 
 		switch {
 		case len(srs) == 0:
-			return srRef, fmt.Errorf("Couldn't find a SR with the specified name-label '%s'", config.SrName)
+			return srRef, fmt.Errorf("couldn't find a SR with the specified name-label '%s'", config.SrName)
 		case len(srs) > 1:
-			return srRef, fmt.Errorf("Found more than one SR with the name '%s'. The name must be unique", config.SrName)
+			return srRef, fmt.Errorf("found more than one SR with the name '%s'. The name must be unique", config.SrName)
 		}
 
 		return srs[0], nil
@@ -282,9 +281,9 @@ func (config CommonConfig) GetISOSR(c *Connection) (xenapi.SRRef, error) {
 
 		switch {
 		case len(srs) == 0:
-			return srRef, fmt.Errorf("Couldn't find a SR with the specified name-label '%s'", config.SrISOName)
+			return srRef, fmt.Errorf("couldn't find a SR with the specified name-label '%s'", config.SrISOName)
 		case len(srs) > 1:
-			return srRef, fmt.Errorf("Found more than one SR with the name '%s'. The name must be unique", config.SrISOName)
+			return srRef, fmt.Errorf("found more than one SR with the name '%s'. The name must be unique", config.SrISOName)
 		}
 
 		return srs[0], nil
@@ -319,5 +318,5 @@ func getDefaultSR(c *Connection) (xenapi.SRRef, error) {
 		}
 	}
 
-	return srRef, errors.New(fmt.Sprintf("failed to find default SR on host '%s'", hostRef))
+	return srRef, fmt.Errorf("failed to find default SR on host '%s'", hostRef)
 }

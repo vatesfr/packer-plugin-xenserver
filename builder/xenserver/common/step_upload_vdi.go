@@ -19,13 +19,13 @@ type StepUploadVdi struct {
 	PreserveVdi   bool
 }
 
-func (self *StepUploadVdi) uploadVdi(ctx context.Context, state multistep.StateBag) multistep.StepAction {
+func (s *StepUploadVdi) uploadVdi(ctx context.Context, state multistep.StateBag) multistep.StepAction {
 	config := state.Get("commonconfig").(CommonConfig)
 	ui := state.Get("ui").(packer.Ui)
 	c := state.Get("client").(*Connection)
 
-	imagePath := self.ImagePathFunc()
-	vdiName := self.VdiNameFunc()
+	imagePath := s.ImagePathFunc()
+	vdiName := s.VdiNameFunc()
 	if imagePath == "" {
 		// skip if no disk image to attach
 		return multistep.ActionContinue
@@ -80,7 +80,7 @@ func (self *StepUploadVdi) uploadVdi(ctx context.Context, state multistep.StateB
 		ui.Error(fmt.Sprintf("Unable to get UUID of VDI '%s': %s", vdiName, err.Error()))
 		return multistep.ActionHalt
 	}
-	state.Put(self.VdiUuidKey, vdiUuid)
+	state.Put(s.VdiUuidKey, vdiUuid)
 
 	_, err = HTTPUpload(fmt.Sprintf("https://%s/import_raw_vdi?vdi=%s&session_id=%s",
 		c.Host,
@@ -95,22 +95,22 @@ func (self *StepUploadVdi) uploadVdi(ctx context.Context, state multistep.StateB
 	return multistep.ActionContinue
 }
 
-func (self *StepUploadVdi) Run(ctx context.Context, state multistep.StateBag) multistep.StepAction {
-	return self.uploadVdi(ctx, state)
+func (s *StepUploadVdi) Run(ctx context.Context, state multistep.StateBag) multistep.StepAction {
+	return s.uploadVdi(ctx, state)
 }
 
-func (self *StepUploadVdi) Cleanup(state multistep.StateBag) {
+func (s *StepUploadVdi) Cleanup(state multistep.StateBag) {
 	config := state.Get("commonconfig").(CommonConfig)
 	ui := state.Get("ui").(packer.Ui)
 	c := state.Get("client").(*Connection)
 
-	vdiName := self.VdiNameFunc()
+	vdiName := s.VdiNameFunc()
 
-	if config.ShouldKeepVM(state) || self.PreserveVdi {
+	if config.ShouldKeepVM(state) || s.PreserveVdi {
 		return
 	}
 
-	vdiUuidRaw, ok := state.GetOk(self.VdiUuidKey)
+	vdiUuidRaw, ok := state.GetOk(s.VdiUuidKey)
 	if !ok {
 		// VDI doesn't exist
 		return
@@ -144,5 +144,5 @@ func (self *StepUploadVdi) Cleanup(state multistep.StateBag) {
 	}
 	ui.Say(fmt.Sprintf("Destroyed VDI '%s'", vdiName))
 
-	state.Put(self.VdiUuidKey, "")
+	state.Put(s.VdiUuidKey, "")
 }

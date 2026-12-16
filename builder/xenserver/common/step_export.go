@@ -5,6 +5,7 @@ import (
 	"crypto/tls"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"os"
 	"os/exec"
@@ -22,7 +23,11 @@ func downloadFile(url, filename string, ui packer.Ui) (err error) {
 	if err != nil {
 		return err
 	}
-	defer fh.Close()
+	defer func() {
+		if cerr := fh.Close(); cerr != nil && err == nil {
+			err = cerr
+		}
+	}()
 
 	// Define a new transport which allows self-signed certs
 	tr := &http.Transport{
@@ -39,7 +44,7 @@ func downloadFile(url, filename string, ui packer.Ui) (err error) {
 		return err
 	}
 
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	var progress uint
 	var total uint
@@ -72,7 +77,7 @@ func downloadFile(url, filename string, ui packer.Ui) (err error) {
 		cur_percentage := ((progress * 100 / total) / marker_len) * marker_len
 		if cur_percentage > percentage {
 			percentage = cur_percentage
-			ui.Message(fmt.Sprintf("Downloading... %d%%", percentage))
+			ui.Say(fmt.Sprintf("Downloading... %d%%", percentage))
 		}
 
 	}
@@ -266,7 +271,9 @@ func (StepExport) Run(ctx context.Context, state multistep.StateBag) multistep.S
 
 			// Call unexpose in case a TVM was used. The call is harmless
 			// if that is not the case.
-			Unexpose(c, disk)
+			if err := Unexpose(c, disk); err != nil {
+				log.Printf("Unable to unexpose VDI %s: %s", disk, err)
+			}
 
 		}
 

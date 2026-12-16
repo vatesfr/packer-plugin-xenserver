@@ -116,7 +116,7 @@ func (step *StepTypeBootCommand) Run(ctx context.Context, state multistep.StateB
 		return multistep.ActionHalt
 	}
 
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	tlsConfig := &tls.Config{
 		InsecureSkipVerify: true,
@@ -127,7 +127,7 @@ func (step *StepTypeBootCommand) Run(ctx context.Context, state multistep.StateB
 	httpReq := fmt.Sprintf("CONNECT %s HTTP/1.0\r\nHost: %s\r\nCookie: session_id=%s\r\n\r\n", consoleLocation, consoleHost, c.session)
 	fmt.Printf("Sending the follow http req: %v", httpReq)
 
-	ui.Message(fmt.Sprintf("Making HTTP request to initiate VNC connection: %s", httpReq))
+	ui.Say(fmt.Sprintf("Making HTTP request to initiate VNC connection: %s", httpReq))
 	_, err = io.WriteString(tlsConn, httpReq)
 
 	if err != nil {
@@ -145,7 +145,7 @@ func (step *StepTypeBootCommand) Run(ctx context.Context, state multistep.StateB
 		return multistep.ActionHalt
 	}
 
-	ui.Message(fmt.Sprintf("Received response: %s", string(response)))
+	ui.Say(fmt.Sprintf("Received response: %s", string(response)))
 
 	vncClient, err := vnc.Client(tlsConn, &vnc.ClientConfig{Exclusive: !config.PackerDebug})
 
@@ -156,7 +156,7 @@ func (step *StepTypeBootCommand) Run(ctx context.Context, state multistep.StateB
 		return multistep.ActionHalt
 	}
 
-	defer vncClient.Close()
+	defer func() { _ = vncClient.Close() }()
 
 	log.Printf("Connected to the VNC console: %s", vncClient.DesktopName)
 
@@ -171,7 +171,7 @@ func (step *StepTypeBootCommand) Run(ctx context.Context, state multistep.StateB
 		return multistep.ActionHalt
 	}
 	localIp := strings.Split(envVar, " ")[0]
-	ui.Message(fmt.Sprintf("Found local IP: %s", localIp))
+	ui.Say(fmt.Sprintf("Found local IP: %s", localIp))
 
 	step.Ctx.Data = &bootCommandTemplateData{
 		config.VMName,
